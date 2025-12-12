@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Dashboard Test - Simulation Mode</title>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        background-color: #2c2c2c;
+        font-family: Arial, sans-serif;
+        overflow: hidden;
+      }
+
+      #meter_top {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+      }
+
+      #dashsvg {
+        max-width: 100%;
+        max-height: 100%;
+        width: auto;
+        height: auto;
+      }
+
+      #test-panel {
+        position: fixed;
+        top: 10px;
+        right: 10px;
+        background: rgba(0, 0, 0, 0.9);
+        color: #fff;
+        padding: 20px;
+        border-radius: 8px;
+        font-family: monospace;
+        font-size: 12px;
+        max-width: 350px;
+        max-height: calc(100vh - 20px);
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        z-index: 1000;
+        border: 2px solid #00ff00;
+      }
+
+      #toggle-test-panel {
+        position: fixed;
+        top: 10px;
+        left: 10px;
+        z-index: 1001;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 4px 8px !important;
+        font-family: monospace;
+        font-size: 11px;
+        font-weight: normal;
+        line-height: 1.1;
+        white-space: nowrap;
+        border-radius: 6px;
+        border: 1px solid #00ff00;
+        background: rgba(0, 0, 0, 0.9);
+        color: #00ff00;
+        cursor: pointer;
+      }
+
+      @media (max-width: 900px) {
+        #test-panel {
+          max-width: min(360px, calc(100vw - 20px));
+        }
+      }
+
+      #test-panel h3 {
+        margin-bottom: 15px;
+        color: #00ff00;
+        text-align: center;
+      }
+
+      .test-section {
+        margin: 15px 0;
+        padding: 10px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 4px;
+      }
+
+      .test-section h4 {
+        margin-bottom: 10px;
+        color: #ffaa00;
+      }
+
+      button {
+        width: 100%;
+        padding: 10px;
+        margin: 5px 0;
+        background: #00ff00;
+        color: #000;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: bold;
+        font-size: 12px;
+      }
+
+      button:hover {
+        background: #00cc00;
+      }
+
+      button:active {
+        background: #009900;
+      }
+
+      .danger {
+        background: #ff3300 !important;
+        color: #fff !important;
+      }
+
+      .danger:hover {
+        background: #cc0000 !important;
+      }
+
+      .slider-container {
+        margin: 10px 0;
+      }
+
+      .slider-container label {
+        display: block;
+        margin-bottom: 5px;
+        color: #aaa;
+      }
+
+      .slider-container input[type="range"] {
+        width: 100%;
+      }
+
+      .value-display {
+        color: #00ff00;
+        font-weight: bold;
+        font-size: 14px;
+      }
+
+      .status-item {
+        margin: 5px 0;
+        padding: 5px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 3px;
+      }
+
+      .toggle-button {
+        width: 48%;
+        display: inline-block;
+        margin: 1%;
+      }
+    </style>
+  </head>
+  <body>
+    <button id="toggle-test-panel" type="button">Hide Controls</button>
+    <div id="meter_top">
+      <object
+        data="Motometer_Color.svg"
+        type="image/svg+xml"
+        id="dashsvg"
+      ></object>
+    </div>
+
+    <div id="test-panel">
+      <h3>🔧 SIMULATION MODE</h3>
+
+      <div class="test-section">
+        <h4>Manual Control</h4>
+        <div class="slider-container">
+          <label
+            >RPM: <span class="value-display" id="rpm-value">0</span></label
+          >
+          <input
+            type="range"
+            id="rpm-slider"
+            min="0"
+            max="3000"
+            value="0"
+            step="50"
+          />
+        </div>
+        <div class="slider-container">
+          <label
+            >Temperature:
+            <span class="value-display" id="temp-value">60</span>°C</label
+          >
+          <input
+            type="range"
+            id="temp-slider"
+            min="40"
+            max="120"
+            value="60"
+            step="1"
+          />
+        </div>
+        <div class="slider-container">
+          <label
+            >Fuel: <span class="value-display" id="fuel-value">50</span>%</label
+          >
+          <input
+            type="range"
+            id="fuel-slider"
+            min="0"
+            max="100"
+            value="50"
+            step="5"
+          />
+        </div>
+      </div>
+
+      <div class="test-section">
+        <h4>Automated Tests</h4>
+        <button onclick="testScenarios.normalDriving()">
+          🚜 Normal Driving
+        </button>
+        <button onclick="testScenarios.coldStart()">❄️ Cold Start</button>
+        <button onclick="testScenarios.highSpeed()">⚡ High Speed</button>
+        <button onclick="testScenarios.lowFuel()" class="danger">
+          ⛽ Low Fuel Warning
+        </button>
+        <button onclick="testScenarios.overheating()" class="danger">
+          🔥 Overheating
+        </button>
+        <button onclick="testScenarios.fullTest()">🔄 Full Test Cycle</button>
+      </div>
+
+      <div class="test-section">
+        <h4>Utilities</h4>
+        <button class="toggle-button" onclick="testScenarios.reset()">
+          Reset
+        </button>
+        <button class="toggle-button" onclick="testScenarios.randomize()">
+          Random
+        </button>
+      </div>
+
+      <div class="test-section">
+        <div class="status-item">
+          Animation Speed:
+          <span class="value-display" id="anim-speed">0.1</span>
+        </div>
+        <input
+          type="range"
+          id="speed-slider"
+          min="0.01"
+          max="1"
+          value="0.1"
+          step="0.01"
+        />
+      </div>
+    </div>
+
+    <script>
+      // Dashboard Controller (same as main file)
+      class MotometerDashboard {
+        constructor() {
+          this.svgDoc = null;
+          this.needles = {
+            rpm: null,
+            temperature: null,
+            fuel: null,
+          };
+
+          this.gaugeConfig = {
+            rpm: {
+              min: 0,
+              max: 3000,
+              // Calibrated angles for the visible dial sweep.
+              // Use angles > 360 to avoid wrap discontinuities.
+              // 0 RPM should be at the "0" marking (bottom-left-ish), max at "30" (bottom-right-ish).
+              minAngle: 338.7,
+              maxAngle: 591.7,
+              currentValue: 0,
+              centerX: 148.37184,
+              centerY: 105.06209,
+            },
+            temperature: {
+              min: 40,
+              max: 120,
+              // Calibrated to follow the top arc (left -> right)
+              minAngle: 360,
+              maxAngle: 470,
+              currentValue: 60,
+              centerX: null, // Will be calculated
+              centerY: null,
+            },
+            fuel: {
+              min: 0,
+              max: 100,
+              // Calibrated to follow the top arc (left -> right)
+              minAngle: 360,
+              maxAngle: 470,
+              currentValue: 50,
+              centerX: null, // Will be calculated
+              centerY: null,
+            },
+          };
+
+          this.animationSpeed = 0.1;
+          this.init();
+        }
+
+        init() {
+          const dashObject = document.getElementById("dashsvg");
+
+          if (!dashObject) {
+            console.error("SVG object element #dashsvg not found");
+            return;
+          }
+
+          const onSvgLoad = () => {
+            this.svgDoc =
+              dashObject.contentDocument ||
+              (typeof dashObject.getSVGDocument === "function"
+                ? dashObject.getSVGDocument()
+                : null);
+
+            if (!this.svgDoc) {
+              this.handleSvgAccessBlocked();
+              return;
+            }
+
+            this.initializeNeedles();
+            this.setupControls();
+            console.log("Dashboard initialized - Simulation Mode");
+          };
+
+          dashObject.addEventListener("load", onSvgLoad);
+
+          if (dashObject.contentDocument) {
+            onSvgLoad();
+          }
+        }
+
+        handleSvgAccessBlocked() {
+          const msg =
+            window.location.protocol === "file:"
+              ? "SVG access is blocked when opened as a local file. Run a local web server (e.g. start_local_server.bat) and open via http://localhost:8000/test_dashboard.html"
+              : "SVG document not accessible (possibly cross-origin). Ensure the SVG is served from the same origin as this page.";
+
+          console.error(msg);
+        }
+
+        initializeNeedles() {
+          if (!this.svgDoc) {
+            console.error(
+              "SVG document not available; cannot initialize needles"
+            );
+            return;
+          }
+
+          // Local pivot for the needle artwork (shared by the copies in the SVG).
+          // We rotate in local coordinates first, then apply the SVG's base transform.
+          const referenceLocalPivot = {
+            x: this.gaugeConfig.rpm.centerX,
+            y: this.gaugeConfig.rpm.centerY,
+          };
+
+          this.needles.rpm = this.svgDoc.getElementById("RPM_Gauge_Needle");
+          this.needles.temperature = this.svgDoc.getElementById(
+            "Temperature_Gauge_Needle"
+          );
+          this.needles.fuel = this.svgDoc.getElementById("Fuel_Gauge_Needle");
+
+          for (let [key, needle] of Object.entries(this.needles)) {
+            if (needle) {
+              const config = this.gaugeConfig[key];
+
+              const bbox = needle.getBBox();
+
+              // Store initial transform
+              config.initialTransform = needle.getAttribute("transform") || "";
+
+              // Parse initial angle if exists
+              const rotateMatch =
+                config.initialTransform.match(/rotate\(([^)]+)\)/);
+
+              // For some needles, Inkscape exports a matrix(...) transform instead of rotate(...,cx,cy).
+              const matrixMatch =
+                config.initialTransform.match(/matrix\(([^)]+)\)/);
+
+              if (rotateMatch) {
+                const parts = rotateMatch[1].split(/[\s,]+/);
+                config.initialAngle = parseFloat(parts[0]) || 0;
+                // If center coordinates are in the rotate, use those
+                if (parts.length >= 3) {
+                  config.centerX = parseFloat(parts[1]);
+                  config.centerY = parseFloat(parts[2]);
+                }
+              } else {
+                config.initialAngle = 0;
+              }
+
+              // If no explicit rotate(center) exists but we have a matrix transform, keep the pivot
+              // in the needle's local coordinate system.
+              if (
+                (config.centerX === null || config.centerY === null) &&
+                matrixMatch
+              ) {
+                config.centerX = referenceLocalPivot.x;
+                config.centerY = referenceLocalPivot.y;
+              }
+
+              // Final fallback: use element bbox center
+              if (config.centerX === null || config.centerY === null) {
+                config.centerX = bbox.x + bbox.width / 2;
+                config.centerY = bbox.y + bbox.height / 2;
+              }
+
+              // Preserve base transform so we can re-apply it
+              config.baseTransform = config.initialTransform;
+              if (rotateMatch) {
+                config.baseTransform = config.baseTransform
+                  .replace(rotateMatch[0], "")
+                  .trim();
+              }
+              if (!config.baseTransform) {
+                config.baseTransform = "";
+              }
+              config.currentAngle = config.initialAngle;
+
+              console.log(
+                `${key} initialized: center=(${config.centerX.toFixed(
+                  2
+                )}, ${config.centerY.toFixed(2)}), initialAngle=${
+                  config.initialAngle
+                }, bbox=(${bbox.x.toFixed(2)},${bbox.y.toFixed(
+                  2
+                )},${bbox.width.toFixed(2)},${bbox.height.toFixed(2)})`
+              );
+
+              this.setNeedleAngle(
+                key,
+                this.gaugeConfig[key].currentValue,
+                false
+              );
+            }
+          }
+        }
+
+        setupControls() {
+          const rpmSlider = document.getElementById("rpm-slider");
+          const tempSlider = document.getElementById("temp-slider");
+          const fuelSlider = document.getElementById("fuel-slider");
+          const speedSlider = document.getElementById("speed-slider");
+
+          rpmSlider.addEventListener("input", (e) => {
+            const value = parseInt(e.target.value);
+            document.getElementById("rpm-value").textContent = value;
+            this.setNeedleAngle("rpm", value, true);
+          });
+
+          tempSlider.addEventListener("input", (e) => {
+            const value = parseInt(e.target.value);
+            document.getElementById("temp-value").textContent = value;
+            this.setNeedleAngle("temperature", value, true);
+          });
+
+          fuelSlider.addEventListener("input", (e) => {
+            const value = parseInt(e.target.value);
+            document.getElementById("fuel-value").textContent = value;
+            this.setNeedleAngle("fuel", value, true);
+          });
+
+          speedSlider.addEventListener("input", (e) => {
+            this.animationSpeed = parseFloat(e.target.value);
+            document.getElementById("anim-speed").textContent =
+              this.animationSpeed.toFixed(2);
+          });
+        }
+
+        valueToAngle(gaugeName, value) {
+          const config = this.gaugeConfig[gaugeName];
+
+          // Clamp input to configured range
+          const clampedValue = Math.max(
+            config.min,
+            Math.min(config.max, value)
+          );
+          const range = config.max - config.min;
+
+          // Allow decreasing sweeps (maxAngle < minAngle) by clamping percentage instead of angle
+          const percentage =
+            range === 0 ? 0 : (clampedValue - config.min) / range;
+          const t = Math.max(0, Math.min(1, percentage));
+
+          return config.minAngle + t * (config.maxAngle - config.minAngle);
+        }
+
+        setNeedleAngle(gaugeName, value, animate = true) {
+          const needle = this.needles[gaugeName];
+          const config = this.gaugeConfig[gaugeName];
+
+          if (!needle) return;
+
+          const targetAngle = this.valueToAngle(gaugeName, value);
+
+          if (animate) {
+            this.animateNeedle(needle, config, targetAngle);
+          } else {
+            this.applyNeedleTransform(needle, config, targetAngle);
+          }
+
+          config.currentValue = value;
+        }
+
+        applyNeedleTransform(needle, config, angle) {
+          console.log(`Applying ${angle}° to ${needle.id}`);
+
+          const transforms = [];
+
+          if (config.baseTransform) {
+            transforms.push(config.baseTransform);
+          }
+
+          transforms.push(
+            `rotate(${angle} ${config.centerX} ${config.centerY})`
+          );
+
+          needle.setAttribute("transform", transforms.join(" ").trim());
+          config.currentAngle = angle;
+        }
+
+        getCurrentNeedleAngle(needle, config) {
+          const transform = needle.getAttribute("transform") || "";
+          const rotateMatch = transform.match(/rotate\(([^)]+)\)/);
+
+          if (rotateMatch) {
+            const parts = rotateMatch[1].split(/[\s,]+/);
+            const parsed = parseFloat(parts[0]);
+
+            if (!Number.isNaN(parsed)) {
+              return parsed;
+            }
+          }
+
+          if (typeof config.currentAngle === "number") {
+            return config.currentAngle;
+          }
+
+          return 0;
+        }
+
+        animateNeedle(needle, config, targetAngle) {
+          let currentAngle = this.getCurrentNeedleAngle(needle, config);
+
+          const animate = () => {
+            const diff = targetAngle - currentAngle;
+
+            if (Math.abs(diff) > 0.5) {
+              currentAngle += diff * this.animationSpeed;
+              this.applyNeedleTransform(needle, config, currentAngle);
+              requestAnimationFrame(animate);
+            } else {
+              this.applyNeedleTransform(needle, config, targetAngle);
+            }
+          };
+
+          animate();
+        }
+
+        updateGauges(data, animate = true) {
+          if (data.rpm !== undefined) {
+            this.setNeedleAngle("rpm", data.rpm, animate);
+            document.getElementById("rpm-value").textContent = data.rpm;
+            document.getElementById("rpm-slider").value = data.rpm;
+          }
+
+          if (data.temperature !== undefined) {
+            this.setNeedleAngle("temperature", data.temperature, animate);
+            document.getElementById("temp-value").textContent =
+              data.temperature;
+            document.getElementById("temp-slider").value = data.temperature;
+          }
+
+          if (data.fuel !== undefined) {
+            this.setNeedleAngle("fuel", data.fuel, animate);
+            document.getElementById("fuel-value").textContent = data.fuel;
+            document.getElementById("fuel-slider").value = data.fuel;
+          }
+        }
+      }
+
+      // Test Scenarios
+      const testScenarios = {
+        normalDriving: function () {
+          console.log("Test: Normal Driving");
+          dashboard.updateGauges({ rpm: 0, temperature: 60, fuel: 75 });
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 800, temperature: 65 }),
+            1000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 1200, temperature: 75 }),
+            2500
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 1500, temperature: 85 }),
+            4000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 1200, temperature: 83 }),
+            6000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 800, temperature: 80 }),
+            8000
+          );
+        },
+
+        coldStart: function () {
+          console.log("Test: Cold Start");
+          dashboard.updateGauges({ rpm: 0, temperature: 40, fuel: 60 });
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 1200, temperature: 42 }),
+            1000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 900, temperature: 48 }),
+            3000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 800, temperature: 55 }),
+            5000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 700, temperature: 65 }),
+            8000
+          );
+        },
+
+        highSpeed: function () {
+          console.log("Test: High Speed");
+          dashboard.updateGauges({ rpm: 1000, temperature: 80, fuel: 50 });
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 1800, temperature: 85 }),
+            1000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 2200, temperature: 90 }),
+            2500
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 2500, temperature: 95 }),
+            4000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 2200, temperature: 93 }),
+            6000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 1500, temperature: 88 }),
+            8000
+          );
+        },
+
+        lowFuel: function () {
+          console.log("Test: Low Fuel Warning");
+          dashboard.updateGauges({ rpm: 1200, temperature: 75, fuel: 50 });
+          setTimeout(() => dashboard.updateGauges({ fuel: 30 }), 1500);
+          setTimeout(() => dashboard.updateGauges({ fuel: 15 }), 3000);
+          setTimeout(() => dashboard.updateGauges({ fuel: 10 }), 4500);
+          setTimeout(() => dashboard.updateGauges({ fuel: 5 }), 6000);
+        },
+
+        overheating: function () {
+          console.log("Test: Overheating");
+          dashboard.updateGauges({ rpm: 1500, temperature: 80, fuel: 40 });
+          setTimeout(() => dashboard.updateGauges({ temperature: 90 }), 1500);
+          setTimeout(() => dashboard.updateGauges({ temperature: 100 }), 3000);
+          setTimeout(() => dashboard.updateGauges({ temperature: 110 }), 4500);
+          setTimeout(
+            () => dashboard.updateGauges({ temperature: 115, rpm: 2000 }),
+            6000
+          );
+          setTimeout(
+            () => dashboard.updateGauges({ temperature: 105, rpm: 1200 }),
+            8000
+          );
+        },
+
+        fullTest: function () {
+          console.log("Test: Full Test Cycle");
+          let time = 0;
+
+          // Start
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 0, temperature: 45, fuel: 80 }),
+            time
+          );
+          time += 1000;
+
+          // Startup
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 1000, temperature: 50 }),
+            time
+          );
+          time += 1500;
+
+          // Warm up
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 800, temperature: 65 }),
+            time
+          );
+          time += 2000;
+
+          // Light work
+          setTimeout(
+            () =>
+              dashboard.updateGauges({ rpm: 1500, temperature: 75, fuel: 70 }),
+            time
+          );
+          time += 2000;
+
+          // Heavy work
+          setTimeout(
+            () =>
+              dashboard.updateGauges({ rpm: 2200, temperature: 90, fuel: 60 }),
+            time
+          );
+          time += 2500;
+
+          // Cooling down
+          setTimeout(
+            () =>
+              dashboard.updateGauges({ rpm: 1200, temperature: 85, fuel: 50 }),
+            time
+          );
+          time += 2000;
+
+          // Idle
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 700, temperature: 75 }),
+            time
+          );
+          time += 2000;
+
+          // Stop
+          setTimeout(
+            () => dashboard.updateGauges({ rpm: 0, temperature: 70 }),
+            time
+          );
+        },
+
+        reset: function () {
+          console.log("Reset to defaults");
+          dashboard.updateGauges({ rpm: 0, temperature: 60, fuel: 50 });
+        },
+
+        randomize: function () {
+          const rpm = Math.floor(Math.random() * 3000);
+          const temp = Math.floor(Math.random() * (120 - 40)) + 40;
+          const fuel = Math.floor(Math.random() * 100);
+          console.log(`Random values: RPM=${rpm}, Temp=${temp}, Fuel=${fuel}`);
+          dashboard.updateGauges({ rpm, temperature: temp, fuel });
+        },
+      };
+
+      // Initialize
+      const dashboard = new MotometerDashboard();
+
+      // Keyboard shortcuts
+      document.addEventListener("keydown", (e) => {
+        switch (e.key) {
+          case "1":
+            testScenarios.normalDriving();
+            break;
+          case "2":
+            testScenarios.coldStart();
+            break;
+          case "3":
+            testScenarios.highSpeed();
+            break;
+          case "4":
+            testScenarios.lowFuel();
+            break;
+          case "5":
+            testScenarios.overheating();
+            break;
+          case "0":
+            testScenarios.reset();
+            break;
+          case "r":
+            testScenarios.randomize();
+            break;
+          case "t":
+            testScenarios.fullTest();
+            break;
+        }
+      });
+
+      console.log(
+        "Keyboard shortcuts: 1-5 for tests, 0=reset, r=random, t=full test"
+      );
+
+      // Toggle test panel for small screens
+      (() => {
+        const panel = document.getElementById("test-panel");
+        const btn = document.getElementById("toggle-test-panel");
+        if (!panel || !btn) return;
+
+        const setHidden = (hidden) => {
+          panel.style.display = hidden ? "none" : "block";
+          btn.textContent = hidden ? "Show Controls" : "Hide Controls";
+        };
+
+        btn.addEventListener("click", () => {
+          const hidden = panel.style.display !== "none";
+          setHidden(hidden);
+        });
+      })();
+    </script>
+  </body>
+</html>
